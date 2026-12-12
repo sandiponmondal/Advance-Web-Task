@@ -1,10 +1,26 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+import App from "./App";
+import "./index.css";
+import "./App.css";
+
+import { ThemeProvider } from "./context/ThemeContext";
+import { StudentProvider } from "./context/StudentContext";
+
+createRoot(document.getElementById("root")!).render(
+
+    <StrictMode>
+
+        <ThemeProvider>
+
+            <StudentProvider>
+                <App />
+            </StudentProvider>
+
+        </ThemeProvider>
+
+    </StrictMode>
+
+);

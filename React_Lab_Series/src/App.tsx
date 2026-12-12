@@ -1,69 +1,171 @@
-import { useState } from 'react'
-import './App.css'
-import StudentCard from './Component/StudentCard.tsx'
-import image from '../public/image.png'
-function App() {
 
-    const student1 = {
-        name: "Sandipon Mondal",
-        id: "23-53666-3",
-        avatar: "image.png",
-        gpa: 3.85,
-        major: "Computer Science"
-    };
+import { useEffect, useMemo, useState } from "react";
 
-        const student2 = {
-        name: "Rahim Ahmed",
-        id: "23-12345-3",
-        avatar: "image.png",
-        gpa: 3.72,
-        major: "Software Engineering"
-    };
-    const student3={
-      name:"Karim",
-      id: "23-53678-3",
-        avatar: "image.png",
-        gpa: 3.22,
-        major: "Software Engineering"
-    };
+import DashboardHeader from "./Component/DashboardHeader.tsx";
+import StudentCard from "./Component/StudentCard.tsx";
+import SearchBar from "./Component/SearchBar.tsx";
+import SortControls from "./Component/SortControls.tsx";
+import StatBadge from "./Component/StatBadge.tsx";
+import AddStudentForm from "./Component/AddStudentForm.tsx";
+import Notification from "./Component/Notification.tsx";
 
-        const student4={
-      name:"Joshim",
-      id: "23-53698-3",
-        avatar: "image.png",
-        gpa: 3.77,
-        major: "Software Engineering"
-    };
-    
+import { useStudents } from "./context/StudentContext";
+import { useTheme } from "./context/ThemeContext";
 
-  return (
-    <>
-<StudentCard 
-                name={student1.name}
-                id={student1.id}
-                avatar={student1.avatar}
-                gpa={student1.gpa}
-                major={student1.major}/>
-<StudentCard 
-                name={student2.name}
-                id={student2.id}
-                avatar={student2.avatar}
-                gpa={student2.gpa}
-                major={student2.major}/>
-<StudentCard 
-                name={student3.name}
-                id={student3.id}
-                avatar={student3.avatar}
-                gpa={student3.gpa}
-                major={student3.major}/>
-<StudentCard 
-                name={student4.name}
-                id={student4.id}
-                avatar={student4.avatar}
-                gpa={student4.gpa}
-                major={student4.major}/>
-    </>
-  )
+export default function App() {
+
+    const {
+        students,
+        loading,
+        query,
+        setQuery,
+        sortType,
+        setSortType,
+        toggleFavorite,
+        removeStudent
+    } = useStudents();
+
+    const { darkMode, toggleTheme } = useTheme();
+
+    const [message, setMessage] = useState("");
+
+    const filteredStudents = useMemo(() => {
+
+        let result = students.filter(student =>
+            student.name.toLowerCase().includes(query.toLowerCase()) ||
+            student.major.toLowerCase().includes(query.toLowerCase())
+        );
+
+        if (sortType === "name") {
+            result = [...result].sort((a, b) =>
+                a.name.localeCompare(b.name)
+            );
+        }
+
+        else if (sortType === "gpa") {
+            result = [...result].sort((a, b) =>
+                b.gpa - a.gpa
+            );
+        }
+
+        return result;
+
+    }, [students, query, sortType]);
+
+    useEffect(() => {
+        document.title = `Dashboard — ${filteredStudents.length} Students`;
+    }, [filteredStudents.length]);
+
+    const favoriteCount = students.filter(
+        student => student.favorite
+    ).length;
+
+    return (
+        <div id="home">
+
+            <DashboardHeader
+                totalStudents={students.length}
+                totalFavorites={favoriteCount}
+                darkMode={darkMode}
+                onThemeToggle={toggleTheme}
+            />
+
+            <main className="dashboard-container">
+
+                <section className="statistics" id="statistics">
+
+                    <StatBadge
+                        label="Total Students"
+                        value={students.length}
+                    />
+
+                    <StatBadge
+                        label="Average GPA"
+                        value={
+                            students.length > 0
+                                ? (
+                                    students.reduce(
+                                        (total, s) => total + s.gpa,
+                                        0
+                                    ) / students.length
+                                ).toFixed(2)
+                                : "0.00"
+                        }
+                    />
+
+                    <StatBadge
+                        label="Total Favorites"
+                        value={favoriteCount}
+                    />
+
+                </section>
+
+                <section className="student-section" id="students">
+
+                    <h2>Student Management</h2>
+
+                    <div className="toolbar">
+
+                        <SearchBar
+                            query={query}
+                            onSearch={setQuery}
+                        />
+
+                        <SortControls
+                            onSort={setSortType}
+                        />
+
+                    </div>
+
+                    {loading ? (
+
+                        <div className="loading">
+                            <div className="spinner"></div>
+                            <p>Loading students...</p>
+                        </div>
+
+                    ) : (
+
+                        <div className="student-grid">
+
+                            {filteredStudents.length > 0 ? (
+
+                                filteredStudents.map(student => (
+                                    <StudentCard
+                                        key={student.id}
+                                        student={student}
+                                        onFavorite={toggleFavorite}
+                                        onRemove={removeStudent}
+                                    />
+                                ))
+
+                            ) : (
+
+                                <p>No students found.</p>
+
+                            )}
+
+                        </div>
+
+                    )}
+
+                </section>
+
+                <section className="add-student-section">
+
+                    <AddStudentForm
+                        onSuccess={() => setMessage("Student added successfully!")}
+                    />
+
+                    <Notification
+                        message={message}
+                        onClose={() => setMessage("")}
+                    />
+
+                </section>
+
+            </main>
+
+        </div>
+    );
 }
-
-export default App
